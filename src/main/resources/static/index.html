@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JT/T 808 协议演示控制台</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="logo">
+    <div class="logo-mark">808</div>
+    <div class="logo-text">
+      <div class="logo-title">JT/T 808</div>
+      <div class="logo-sub">协议演示控制台</div>
+    </div>
+  </div>
+
+  <nav class="nav">
+    <a href="#" class="nav-item active" data-tab="parse">
+      <span class="nav-icon">↑</span>
+      <span class="nav-label">上行解析</span>
+      <span class="nav-meta">0x0200</span>
+    </a>
+    <a href="#" class="nav-item" data-tab="command">
+      <span class="nav-icon">↓</span>
+      <span class="nav-label">下行指令</span>
+      <span class="nav-meta">0x8201</span>
+    </a>
+    <a href="#" class="nav-item" data-tab="walkthrough">
+      <span class="nav-icon">🎬</span>
+      <span class="nav-label">演示说明</span>
+      <span class="nav-meta">案例</span>
+    </a>
+    <a href="#" class="nav-item" data-tab="protocol">
+      <span class="nav-icon">📖</span>
+      <span class="nav-label">协议说明</span>
+      <span class="nav-meta"></span>
+    </a>
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="footer-title">基于 rooster-datapack-JTT808</div>
+    <div class="footer-sub">协议版本 JT/T 808-2013.1</div>
+  </div>
+</aside>
+
+<main class="main">
+
+  <!-- ============== 上行解析 ============== -->
+  <section class="page active" id="page-parse">
+    <header class="page-header">
+      <div>
+        <div class="breadcrumb">演示 / 上行解析</div>
+        <h1 class="page-title">位置信息汇报解析 <span class="msg-id">0x0200</span></h1>
+        <p class="page-desc">车辆终端通过 TCP 向平台上报当前位置。将设备实际发来的 hex 字节流粘贴下方，平台即可实时还原经纬度、速度、方向、报警等结构化字段。</p>
+      </div>
+      <div class="flow-tag">
+        <span class="flow-from">📱 终端</span>
+        <span class="flow-arrow">→</span>
+        <span class="flow-to">☁️ 平台</span>
+      </div>
+    </header>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">输入报文</div>
+        <div class="sample-picker">
+          <label>快速填充示例：</label>
+          <select id="sample-select">
+            <option value="">-- 选择 --</option>
+          </select>
+        </div>
+      </div>
+      <textarea id="hex-input" class="hex-input" placeholder="粘贴 hex 字节流（不区分大小写、空格自动忽略）&#10;例如：7E0200001C0133003127070001..."></textarea>
+      <div class="actions">
+        <button class="btn btn-primary" id="btn-parse">▶ 解析报文</button>
+        <button class="btn btn-ghost" id="btn-clear">清空</button>
+        <span class="parse-status" id="parse-status"></span>
+      </div>
+    </div>
+
+    <div class="result hidden" id="parse-result">
+
+      <div class="summary-grid" id="summary-grid"></div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">字节流拆解</div>
+          <div class="legend">
+            <span class="legend-item"><i class="dot dot-header"></i>消息头</span>
+            <span class="legend-item"><i class="dot dot-body"></i>消息体</span>
+            <span class="legend-item"><i class="dot dot-tail"></i>校验+帧尾</span>
+            <span class="legend-item"><i class="dot dot-highlight"></i>当前选中</span>
+          </div>
+        </div>
+        <div class="hex-grid" id="hex-grid"></div>
+        <div class="hex-tip">悬停在下方字段表的某一行，对应字节会高亮显示 ✨</div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">字段解析详情</div>
+        </div>
+        <table class="field-table" id="field-table">
+          <thead>
+            <tr>
+              <th style="width:120px">字段</th>
+              <th style="width:90px">字节范围</th>
+              <th style="width:140px">原始 hex</th>
+              <th style="width:200px">解析值</th>
+              <th>说明</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============== 下行指令 ============== -->
+  <section class="page" id="page-command">
+    <header class="page-header">
+      <div>
+        <div class="breadcrumb">演示 / 下行指令</div>
+        <h1 class="page-title">位置信息查询 <span class="msg-id">0x8201</span></h1>
+        <p class="page-desc">平台主动向终端下发的查询指令。终端收到后会立即上报一次当前位置（应答 0x0201）。此指令消息体为空，只携带终端手机号和流水号。</p>
+      </div>
+      <div class="flow-tag flow-down">
+        <span class="flow-from">☁️ 平台</span>
+        <span class="flow-arrow">→</span>
+        <span class="flow-to">📱 终端</span>
+      </div>
+    </header>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">构造指令</div>
+      </div>
+      <div class="form-row">
+        <div class="form-item">
+          <label class="form-label">终端手机号 (BCD)</label>
+          <input class="form-input" id="device-id" placeholder="例如 013300312707" value="013300312707" maxlength="12" />
+          <span class="form-help">不足 12 位会自动左侧补 0；这是车辆 SIM 卡号的 BCD 编码</span>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn btn-primary" id="btn-build">▶ 生成指令</button>
+        <span class="parse-status" id="build-status"></span>
+      </div>
+    </div>
+
+    <div class="result hidden" id="command-result">
+
+      <div class="card explain-card">
+        <div class="explain-head">
+          <span class="explain-icon">💬</span>
+          <div class="card-title">这条指令翻译成人话</div>
+        </div>
+        <div class="speech-bubble">
+          <div class="speech-from">🏢 平台对车辆说：</div>
+          <div class="speech-text" id="speech-text">"喂，<b><span id="speech-phone">013300312707</span></b> 这辆车，请立刻上报你当前的位置！"</div>
+        </div>
+        <div class="explain-flow">
+          <div class="flow-step">
+            <div class="step-num">1</div>
+            <div class="step-body">
+              <div class="step-title">平台发送指令</div>
+              <div class="step-desc">这 15 个字节通过 TCP 网络发到车上的 GPS 终端</div>
+            </div>
+          </div>
+          <div class="flow-step">
+            <div class="step-num">2</div>
+            <div class="step-body">
+              <div class="step-title">车辆收到、识别</div>
+              <div class="step-desc">终端看到 <code>0x8201</code>，知道是问位置；看到自己的手机号，知道是叫自己</div>
+            </div>
+          </div>
+          <div class="flow-step">
+            <div class="step-num">3</div>
+            <div class="step-body">
+              <div class="step-title">车辆采集并应答</div>
+              <div class="step-desc">立即读取 GPS、速度、方向，打包成 <code>0x0201</code>（位置查询应答）回传给平台</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">生成的报文（hex）</div>
+          <button class="btn btn-ghost btn-sm" id="btn-copy">复制</button>
+        </div>
+        <div class="hex-output" id="hex-output"></div>
+        <div class="hex-tip" id="hex-output-tip">该字节流即可直接通过 TCP 发送至终端</div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">字节流拆解</div>
+          <div class="legend">
+            <span class="legend-item"><i class="dot dot-header"></i>消息头</span>
+            <span class="legend-item"><i class="dot dot-tail"></i>校验+帧尾</span>
+            <span class="legend-item"><i class="dot dot-highlight"></i>当前选中</span>
+          </div>
+        </div>
+        <div class="hex-grid" id="cmd-hex-grid"></div>
+        <div class="hex-tip">悬停在下方字段表的某一行，对应字节会高亮显示 ✨</div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">字段解析详情</div>
+        </div>
+        <table class="field-table" id="cmd-field-table">
+          <thead>
+            <tr>
+              <th style="width:120px">字段</th>
+              <th style="width:90px">字节范围</th>
+              <th style="width:140px">原始 hex</th>
+              <th style="width:200px">解析值</th>
+              <th>说明</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============== 演示说明（上下行对应关系） ============== -->
+  <section class="page" id="page-walkthrough">
+    <header class="page-header">
+      <div>
+        <div class="breadcrumb">演示 / 案例说明</div>
+        <h1 class="page-title">上行 ↔ 下行：一问一答的对话</h1>
+        <p class="page-desc">JT/T 808 协议本质上就是平台和车辆之间的"对话"。本页用一个真实场景把上行（位置上报）和下行（位置查询）串起来，看完就能给任何人讲清楚这两个 Tab 在演示什么。</p>
+      </div>
+    </header>
+
+    <!-- 场景类比 -->
+    <div class="card">
+      <div class="card-head"><div class="card-title">① 场景类比：调度员与司机的对讲</div></div>
+      <p class="card-text">想象一个物流公司的调度中心，要随时掌握每辆车的位置：</p>
+      <div class="dialog-scene">
+        <div class="dialog-side platform">
+          <div class="dialog-avatar">🏢</div>
+          <div class="dialog-label">调度中心（平台）</div>
+        </div>
+        <div class="dialog-msgs">
+          <div class="msg msg-down">
+            <span class="msg-tag">下行</span>
+            "A001 号车，你现在在哪里？"
+          </div>
+          <div class="msg msg-up">
+            <span class="msg-tag">上行</span>
+            "我在西二旗，60 km/h，正东方向"
+          </div>
+        </div>
+        <div class="dialog-side vehicle">
+          <div class="dialog-avatar">🚚</div>
+          <div class="dialog-label">车辆终端（设备）</div>
+        </div>
+      </div>
+      <p class="card-text">在 JT/T 808 协议里，<strong>调度员的问话</strong>就是<strong>下行指令</strong>，<strong>司机的回答</strong>就是<strong>上行报文</strong>。整个协议就是把这种对话标准化成机器能识别的字节流。</p>
+    </div>
+
+    <!-- 消息 ID 命名规律 -->
+    <div class="card">
+      <div class="card-head"><div class="card-title">② 消息 ID 命名规律</div></div>
+      <p class="card-text">协议给每种消息编了号——叫"消息 ID"，只要看首位就能判断方向：</p>
+      <div class="id-rule">
+        <div class="rule-card rule-down">
+          <div class="rule-prefix">0x<b>8</b>xxx</div>
+          <div class="rule-name">下行：平台 → 车辆</div>
+          <div class="rule-examples">
+            <code>0x8201</code> 位置查询<br/>
+            <code>0x8300</code> 文本下发<br/>
+            <code>0x8500</code> 车辆控制
+          </div>
+        </div>
+        <div class="rule-card rule-up">
+          <div class="rule-prefix">0x<b>0</b>xxx</div>
+          <div class="rule-name">上行：车辆 → 平台</div>
+          <div class="rule-examples">
+            <code>0x0200</code> 位置汇报<br/>
+            <code>0x0201</code> 位置查询应答<br/>
+            <code>0x0100</code> 终端注册
+          </div>
+        </div>
+      </div>
+      <p class="card-text tip">💡 记忆窍门：<code>8</code> 开头的是平台"喊话"，<code>0</code> 开头的是车辆"回话"。</p>
+    </div>
+
+    <!-- 请求-应答配对 -->
+    <div class="card">
+      <div class="card-head"><div class="card-title">③ 请求/应答是一对一配对的</div></div>
+      <p class="card-text">看下面这两条消息 ID，是不是发现规律了？</p>
+      <div class="pair-table">
+        <div class="pair-row">
+          <div class="pair-side">
+            <span class="pair-tag tag-down">平台问</span>
+            <code class="pair-id">0x<b>8</b>2<b>01</b></code>
+            <div class="pair-desc">位置信息查询</div>
+          </div>
+          <div class="pair-arrow">⇄</div>
+          <div class="pair-side">
+            <span class="pair-tag tag-up">车辆答</span>
+            <code class="pair-id">0x<b>0</b>2<b>01</b></code>
+            <div class="pair-desc">位置信息查询应答</div>
+          </div>
+        </div>
+        <div class="pair-row">
+          <div class="pair-side">
+            <span class="pair-tag tag-down">平台问</span>
+            <code class="pair-id">0x<b>8</b>1<b>04</b></code>
+            <div class="pair-desc">查询终端参数</div>
+          </div>
+          <div class="pair-arrow">⇄</div>
+          <div class="pair-side">
+            <span class="pair-tag tag-up">车辆答</span>
+            <code class="pair-id">0x<b>0</b>1<b>04</b></code>
+            <div class="pair-desc">查询终端参数应答</div>
+          </div>
+        </div>
+      </div>
+      <p class="card-text">规律是：把第一位的 <code>8</code> 换成 <code>0</code>，后面的 ID 保持不变——这就是同一组对话的"问"和"答"。</p>
+    </div>
+
+    <!-- 完整流程图 -->
+    <div class="card">
+      <div class="card-head"><div class="card-title">④ 完整对话流程</div></div>
+      <p class="card-text">假设平台想要查询 <code>13300312707</code> 这辆车的当前位置：</p>
+      <div class="sequence">
+        <div class="seq-actor seq-left"><span class="seq-avatar">🏢</span><span class="seq-name">平台</span></div>
+        <div class="seq-actor seq-right"><span class="seq-avatar">🚚</span><span class="seq-name">车辆终端</span></div>
+
+        <div class="seq-line"></div>
+        <div class="seq-line right"></div>
+
+        <div class="seq-msg seq-msg-down">
+          <div class="seq-msg-head"><span class="seq-id">0x8201</span><span class="seq-dir">下行</span></div>
+          <div class="seq-msg-body">"<b>13300312707</b>，请立刻上报当前位置！"<br/>
+            <small>15 字节：<code>7E 8201 0000 013300312707 0000 A0 7E</code></small>
+          </div>
+        </div>
+
+        <div class="seq-think">
+          <span>📍 GPS 采集中…</span>
+        </div>
+
+        <div class="seq-msg seq-msg-up">
+          <div class="seq-msg-head"><span class="seq-id">0x0201</span><span class="seq-dir">上行</span></div>
+          <div class="seq-msg-body">"收到，我在 <b>116.32°E, 40.05°N</b>，60 km/h 正东行驶。"<br/>
+            <small>位置 + 速度 + 方向 + 报警状态 + 时间</small>
+          </div>
+        </div>
+      </div>
+      <p class="card-text tip">⚡ <strong>注意：</strong>除了被动应答，车辆也会<strong>定时主动上报</strong>位置（通常每 10~30 秒一次），对应消息 ID 是 <code>0x0200</code>——这就是"上行解析"Tab 演示的内容。</p>
+    </div>
+
+    <!-- 字节解读 -->
+    <div class="card">
+      <div class="card-head"><div class="card-title">⑤ 0x8201 指令逐字节解读</div></div>
+      <p class="card-text">平台发出去的 15 个字节，每一段都有明确含义：</p>
+      <div class="byte-explain">
+        <div class="be-row">
+          <div class="be-bytes">7E</div>
+          <div class="be-name">帧头</div>
+          <div class="be-desc">📩 "信封开口"——消息开始</div>
+        </div>
+        <div class="be-row be-header">
+          <div class="be-bytes">82 01</div>
+          <div class="be-name">消息 ID</div>
+          <div class="be-desc">🎯 "这是一条<strong>位置查询</strong>指令"</div>
+        </div>
+        <div class="be-row be-header">
+          <div class="be-bytes">00 00</div>
+          <div class="be-name">消息体长度</div>
+          <div class="be-desc">📏 "正文 0 字节"——查询不需要带参数</div>
+        </div>
+        <div class="be-row be-header">
+          <div class="be-bytes">01 33 00 31 27 07</div>
+          <div class="be-name">终端手机号</div>
+          <div class="be-desc">📞 "发给手机号 <b>13300312707</b> 的那辆车"</div>
+        </div>
+        <div class="be-row be-header">
+          <div class="be-bytes">00 00</div>
+          <div class="be-name">流水号</div>
+          <div class="be-desc">🔢 "第 0 号消息"——每发一条递增 1</div>
+        </div>
+        <div class="be-row be-tail">
+          <div class="be-bytes">A0</div>
+          <div class="be-name">校验码</div>
+          <div class="be-desc">🔐 防止传输出错的"数字指纹"</div>
+        </div>
+        <div class="be-row">
+          <div class="be-bytes">7E</div>
+          <div class="be-name">帧尾</div>
+          <div class="be-desc">📭 "信封封口"——消息结束</div>
+        </div>
+      </div>
+      <p class="card-text">想看实际生成？切到 <a href="#" data-jump-tab="command" class="link-jump">"下行指令"</a> Tab，输入手机号点"生成指令"，对照上面这张表逐字节看就懂了。</p>
+    </div>
+  </section>
+
+  <!-- ============== 协议说明 ============== -->
+  <section class="page" id="page-protocol">
+    <header class="page-header">
+      <div>
+        <div class="breadcrumb">参考 / 协议说明</div>
+        <h1 class="page-title">JT/T 808 协议核心知识点</h1>
+        <p class="page-desc">中华人民共和国交通运输部行业标准。规定了道路运输车辆卫星定位系统终端与监管平台之间的通信协议。</p>
+      </div>
+    </header>
+
+    <div class="card">
+      <div class="card-head"><div class="card-title">报文整体结构</div></div>
+      <div class="frame-diagram">
+        <div class="frame-cell f-flag">0x7E</div>
+        <div class="frame-cell f-header">消息头（12 字节）</div>
+        <div class="frame-cell f-body">消息体（变长）</div>
+        <div class="frame-cell f-check">校验码</div>
+        <div class="frame-cell f-flag">0x7E</div>
+      </div>
+      <div class="frame-labels">
+        <span>帧头</span>
+        <span>消息ID(2) + 消息体属性(2) + 终端手机号(6) + 流水号(2)</span>
+        <span>不同消息 ID 对应不同结构</span>
+        <span>异或校验</span>
+        <span>帧尾</span>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head"><div class="card-title">转义规则</div></div>
+        <p class="card-text">为防止消息体内的字节被误判为 0x7E 帧定界符，发送前需做转义、接收后需还原：</p>
+        <table class="simple-table">
+          <thead><tr><th>原字节</th><th>替换为</th></tr></thead>
+          <tbody>
+            <tr><td><code>0x7E</code></td><td><code>0x7D 0x02</code></td></tr>
+            <tr><td><code>0x7D</code></td><td><code>0x7D 0x01</code></td></tr>
+          </tbody>
+        </table>
+        <p class="card-text tip">⚠️ 首尾的 0x7E 帧定界符<strong>不参与</strong>转义。</p>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><div class="card-title">数据类型约定</div></div>
+        <table class="simple-table">
+          <thead><tr><th>类型</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td>BYTE</td><td>无符号单字节整数</td></tr>
+            <tr><td>WORD</td><td>无符号双字节整数（大端序）</td></tr>
+            <tr><td>DWORD</td><td>无符号四字节整数（大端序）</td></tr>
+            <tr><td>BCD[n]</td><td>n 字节 BCD 码，每字节 2 位十进制</td></tr>
+            <tr><td>STRING</td><td>GBK 编码字符串</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><div class="card-title">本演示涉及的消息</div></div>
+      <table class="simple-table">
+        <thead><tr><th style="width:120px">消息 ID</th><th style="width:200px">消息名称</th><th>方向</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><code>0x0200</code></td>
+            <td>位置信息汇报</td>
+            <td><span class="tag tag-up">终端 → 平台</span></td>
+            <td>报告车辆当前位置、速度、方向、报警状态等</td>
+          </tr>
+          <tr>
+            <td><code>0x8201</code></td>
+            <td>位置信息查询</td>
+            <td><span class="tag tag-down">平台 → 终端</span></td>
+            <td>平台主动查询，无消息体，终端用 0x0201 应答</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+</main>
+
+<script src="/app.js"></script>
+</body>
+</html>

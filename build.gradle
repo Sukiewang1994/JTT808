@@ -1,45 +1,61 @@
+buildscript {
+    repositories {
+        maven { url 'https://maven.aliyun.com/repository/public' }
+        maven { url 'https://maven.aliyun.com/repository/spring' }
+        mavenCentral()
+    }
+    dependencies {
+        classpath 'org.springframework.boot:spring-boot-gradle-plugin:2.7.18'
+    }
+}
+
 group 'com.incarcloud'
 version '2.0'
 
 apply plugin: 'java'
+apply plugin: 'org.springframework.boot'
+apply plugin: 'io.spring.dependency-management'
 
 sourceCompatibility = 1.8
 targetCompatibility = 1.8
 
 repositories {
-    if (project.hasProperty("maven")) {
-        if (maven.equals("maven.aliyun.com"))
-            maven { url 'http://maven.aliyun.com/nexus/content/groups/public/' }
-        else
-            mavenCentral()
-    } else {
-        mavenCentral()
-    }
+    maven { url 'https://maven.aliyun.com/repository/public' }
+    maven { url 'https://maven.aliyun.com/repository/spring' }
+    mavenCentral()
 }
 
 dependencies {
-    compile("org.slf4j:slf4j-api:1.7.+")
-    compile project("rooster-shared")
-    testCompile("junit:junit:4.+")
-    testRuntime("org.apache.logging.log4j:log4j-slf4j-impl:2.8.+")
-    testRuntime("org.apache.logging.log4j:log4j-core:2.8.+")
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.slf4j:slf4j-api:1.7.36'
+    implementation project('rooster-shared')
+
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'junit:junit:4.13.2'
+    testRuntimeOnly 'org.apache.logging.log4j:log4j-slf4j-impl:2.17.2'
+    testRuntimeOnly 'org.apache.logging.log4j:log4j-core:2.17.2'
 }
 
-compileJava{
+compileJava {
     options.encoding = "utf-8"
     options.compilerArgs << "-Xlint:unchecked"
 }
 
-compileTestJava{
+compileTestJava {
     options.encoding = "utf-8"
     options.compilerArgs << "-Xlint:unchecked"
 }
 
-test{
+test {
+    useJUnit()
     testLogging {
         events "passed", "skipped", "failed"
         showStandardStreams = true
     }
 }
 
-defaultTasks "build"
+bootJar {
+    archiveBaseName = 'jtt808-demo'
+    archiveVersion = '2.0'
+    mainClass = 'com.incarcloud.rooster.demo.DemoApplication'
+}
